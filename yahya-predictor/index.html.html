@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yahya predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#d81e1e;--card:rgba(255,255,255,.14);--ink:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(circle at 50% 30%,#e53030,#b81212);color:var(--ink);font-family:'Fredoka','Baloo 2','Comic Sans MS',sans-serif;padding:0 16px 60px;overflow-x:hidden}
+.lava{position:fixed;top:0;height:170px;width:260px;pointer-events:none;z-index:0;filter:url(#goo)}
+.lava.l{left:0}.lava.r{right:0;transform:scaleX(-1)}
+.lava .pool{position:absolute;top:-40px;left:-40px;width:300px;height:90px;border-radius:0 0 60% 40%;background:linear-gradient(90deg,#ff9a00,#ff5a00,#ff2a00)}
+.drip{position:absolute;top:30px;width:26px;height:26px;border-radius:50%;background:linear-gradient(#ffb300,#ff4500);animation:drip 4s ease-in infinite}
+.drip:nth-child(2){left:20px;animation-delay:0s}
+.drip:nth-child(3){left:75px;animation-delay:1.3s;width:20px;height:20px}
+.drip:nth-child(4){left:130px;animation-delay:2.4s;width:30px;height:30px}
+.drip:nth-child(5){left:190px;animation-delay:.7s;width:18px;height:18px}
+@keyframes drip{0%{transform:translateY(0) scale(1,.6)}25%{transform:translateY(8px) scale(.9,1.4)}80%{transform:translateY(90px) scale(.7,1.3);opacity:1}100%{transform:translateY(130px) scale(.5);opacity:0}}
+header{position:relative;z-index:2;padding:18px 4px}
+h1{margin:0;font-size:clamp(28px,5vw,44px);font-weight:700;text-shadow:0 3px 0 #7a0a0a,0 0 18px rgba(255,170,0,.7);letter-spacing:.5px}
+main{position:relative;z-index:2;max-width:880px;margin:30px auto 0;display:grid;gap:18px}
+.card{background:var(--card);backdrop-filter:blur(6px);border:2px solid rgba(255,255,255,.3);border-radius:28px;padding:20px 22px;box-shadow:0 8px 24px rgba(90,0,0,.3)}
+h2{margin:0 0 12px;font-size:22px;font-weight:600}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.slots{justify-content:center}
+.slot{width:74px;height:74px;border-radius:20px;border:4px dashed rgba(255,255,255,.55);display:grid;place-items:center;font-size:28px;transition:.2s}
+.slot.f{border-style:solid;border-color:#fff;transform:rotate(-4deg) scale(1.05)}
+.picks{justify-content:center}
+.die{width:70px;height:70px;border-radius:20px;border:4px solid #fff;cursor:pointer;font:600 13px 'Fredoka',sans-serif;color:#fff;text-shadow:0 1px 2px #0006;box-shadow:0 6px 0 #0004;transition:transform .1s,box-shadow .1s}
+.die:hover{transform:translateY(-3px) rotate(-3deg)}
+.die:active{transform:translateY(4px);box-shadow:0 2px 0 #0004}
+.btn{font:600 16px 'Fredoka',sans-serif;border:none;border-radius:999px;padding:10px 20px;cursor:pointer;background:#fff;color:#b81212;box-shadow:0 5px 0 #0003;transition:.1s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0003}
+.btn.dark{background:#7a0a0a;color:#fff}
+input{font:500 15px 'Fredoka',sans-serif;padding:10px 16px;border-radius:999px;border:2px solid #fff;background:rgba(255,255,255,.9);color:#333;flex:1;min-width:200px}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto}
+.hr{display:flex;gap:6px;align-items:center}
+.dot{width:26px;height:26px;border-radius:9px;border:2px solid #fff}
+.pred{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.pc{background:rgba(0,0,0,.18);border-radius:20px;padding:12px}
+.pc h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.bar{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:13px}
+.bar i{display:block;height:10px;border-radius:6px;border:1px solid #fff8;transition:width .4s}
+.best{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.ai{white-space:pre-wrap;line-height:1.5;background:rgba(0,0,0,.2);border-radius:18px;padding:14px;margin-top:12px;font-size:15px}
+.note{font-size:13px;opacity:.85;margin:10px 0 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/></filter></svg>
+<div class="lava l"><div class="pool"></div><div class="drip"></div><div class="drip"></div><div class="drip"></div><div class="drip"></div></div>
+<div class="lava r"><div class="pool"></div><div class="drip"></div><div class="drip"></div><div class="drip"></div><div class="drip"></div></div>
+
+<header><h1>Yahya predictor</h1></header>
+
+<main>
+<section class="card">
+<h2>🎲 Simulate the dice</h2>
+<p class="note" style="margin:0 0 12px">Roll on <a href="https://online-dice.com/roll/color-dice" target="_blank" rel="noopener" style="color:#fff">online-dice.com</a>, then press the same 4 colors here, in order.</p>
+<div class="row slots" id="slots"></div>
+<div class="row picks" id="picks" style="margin-top:16px"></div>
+<div class="row" style="justify-content:center;margin-top:16px">
+<button class="btn" id="rnd">🎲 Random roll</button>
+<button class="btn dark" id="undo">Undo</button>
+<button class="btn dark" id="clr">Clear history</button>
+</div>
+</section>
+
+<section class="card">
+<h2>📜 History <span id="cnt" style="opacity:.8;font-size:16px"></span></h2>
+<div class="hist" id="hist"></div>
+</section>
+
+<section class="card">
+<h2>🔮 Next roll prediction</h2>
+<div class="pred" id="pred"></div>
+<p class="note">Local stats: recent rolls count more than old ones.</p>
+</section>
+
+<section class="card">
+<h2>✨ AI analyzer</h2>
+<div class="row">
+<select id="prov" class="btn" style="padding:10px 14px"><option value="openai">ChatGPT</option><option value="gemini">Gemini</option></select>
+<input id="key" type="password" placeholder="Paste your ChatGPT (OpenAI) API key">
+<button class="btn" id="ask">Analyze</button>
+</div>
+<div class="ai" id="ai">Add at least 5 rolls, then press Analyze.</div>
+<p class="note">Just for fun: every roll is random and independent, so no tool can truly know the next result.</p>
+</section>
+</main>
+
+<script>
+const COLORS={Blue:'#2f6bff',Purple:'#8e44ec',Red:'#e5262b',Orange:'#ff8a1f',Green:'#22b54a',Yellow:'#ffd91a'};
+const NAMES=Object.keys(COLORS);
+let hist=[],cur=[];
+try{hist=JSON.parse(localStorage.getItem('yp_hist')||'[]')}catch(e){}
+function loadKey(){const p=$('prov').value;$('key').placeholder='Paste your '+(p==='openai'?'ChatGPT (OpenAI)':'Gemini')+' API key';try{$('key').value=localStorage.getItem('yp_key_'+p)||''}catch(e){$('key').value=''}}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem('yp_hist',JSON.stringify(hist))}catch(e){}};
+
+NAMES.forEach(n=>{const b=document.createElement('button');b.className='die';b.style.background=COLORS[n];b.textContent=n;b.onclick=()=>pick(n);$('picks').appendChild(b)});
+
+function pick(n){if(cur.length>=4)return;cur.push(n);if(cur.length===4){hist.push(cur.slice());save();render();setTimeout(()=>{cur=[];render()},350)}else render()}
+$('rnd').onclick=()=>{hist.push([0,0,0,0].map(()=>NAMES[Math.floor(Math.random()*6)]));cur=[];save();render()};
+$('undo').onclick=()=>{if(cur.length)cur.pop();else hist.pop();save();render()};
+$('clr').onclick=()=>{if(hist.length&&confirm('Clear all history?')){hist=[];cur=[];save();render()}};
+
+function stats(pos){
+  const w={};NAMES.forEach(n=>w[n]=1);let tot=6;
+  hist.forEach((r,i)=>{const wt=Math.pow(.92,hist.length-1-i);const c=pos==null?null:r[pos];
+    if(pos==null)r.forEach(x=>{w[x]+=wt;tot+=wt});else{w[c]+=wt;tot+=wt}});
+  return NAMES.map(n=>[n,w[n]/tot]).sort((a,b)=>b[1]-a[1]);
+}
+function render(){
+  $('slots').innerHTML='';
+  for(let i=0;i<4;i++){const d=document.createElement('div');d.className='slot'+(cur[i]?' f':'');if(cur[i]){d.style.background=COLORS[cur[i]]}else d.textContent=i+1;$('slots').appendChild(d)}
+  $('cnt').textContent='('+hist.length+' rolls)';
+  $('hist').innerHTML=hist.slice().reverse().map((r,i)=>'<div class="hr"><span style="width:34px;opacity:.7">#'+(hist.length-i)+'</span>'+r.map(c=>'<span class="dot" style="background:'+COLORS[c]+'"></span>').join('')+'</div>').join('')||'<span style="opacity:.8">No rolls yet. Press a color above.</span>';
+  const groups=[['Die 1',0],['Die 2',1],['Die 3',2],['Die 4',3]];
+  $('pred').innerHTML=groups.map(([t,p])=>{const s=stats(p);return '<div class="pc"><h3>'+t+'</h3><div class="best"><span class="dot" style="background:'+COLORS[s[0][0]]+'"></span>'+s[0][0]+' '+(s[0][1]*100).toFixed(0)+'%</div>'+s.map(([n,v])=>'<div class="bar"><i style="width:'+(v*100*3)+'px;background:'+COLORS[n]+'"></i>'+(v*100).toFixed(0)+'%</div>').join('')+'</div>'}).join('');
+}
+$('prov').onchange=()=>{try{localStorage.setItem('yp_prov',$('prov').value)}catch(e){}loadKey()};
+try{const p=localStorage.getItem('yp_prov');if(p)$('prov').value=p}catch(e){}
+loadKey();
+$('ask').onclick=async()=>{
+  const key=$('key').value.trim(),prov=$('prov').value;
+  if(!key){$('ai').textContent='Paste your API key first.';return}
+  if(hist.length<5){$('ai').textContent='Add at least 5 rolls first.';return}
+  try{localStorage.setItem('yp_key_'+prov,key)}catch(e){}
+  $('ai').textContent='Thinking... 🔥';
+  const data=hist.slice(-100).map((r,i)=>(i+1)+': '+r.join(', ')).join('\n');
+  const prompt='You analyze color dice rolls. Colors: Blue, Purple, Red, Orange, Green, Yellow. Each roll has exactly 4 dice (positions 1-4). Here are past rolls, oldest first:\n'+data+'\n\nGive: 1) the most likely color for each of the 4 dice in the next roll with a % chance, 2) the 2 hottest and 2 coldest colors overall, 3) any streaks or patterns. Be short and friendly. End with one line noting that dice are random.';
+  try{
+    let res,j,text;
+    if(prov==='openai'){
+      res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:prompt}]})});
+      j=await res.json();
+      if(!res.ok)throw new Error(j.error&&j.error.message||res.status);
+      text=j.choices[0].message.content;
+    }else{
+      res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+      j=await res.json();
+      if(!res.ok)throw new Error(j.error&&j.error.message||res.status);
+      text=j.candidates[0].content.parts.map(p=>p.text||'').join('');
+    }
+    $('ai').textContent=text;
+  }catch(e){
+    $('ai').textContent=(e instanceof TypeError)
+      ? 'Could not reach the AI service (Failed to fetch).\n\nFixes:\n1. Download this file and open it directly in Chrome, Edge or Safari. Do not use the preview inside Claude.\n2. Turn off ad blockers or VPN for this page.\n3. Check your internet connection.'
+      : 'Error: '+e.message;
+  }
+};
+render();
+</script>
+</body>
+</html>
